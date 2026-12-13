@@ -6,7 +6,8 @@ Version 2 was the async rewrite of the original sketch. This line is the Platfor
 
 ## Hardware
 
-- Board: Wemos D1 mini (ESP8266), 160 MHz, 4 MB flash
+- Board: Wemos D1 mini (ESP8266), 160 MHz, 4 MB flash (`env:d1_mini`)
+- **The deployed unit, `griswold.local`, is an ESP8266 with 1 MB flash** (`env:esp8266_1m`, same pin map). It replaced a failed 4 MB module. See [Deploying to the 1 MB unit](#deploying-to-the-1-mb-unit).
 - Data: GPIO14
 - Relay: GPIO12, the pinout of an original Sonoff
 - Default build: WS2811, color order RGB
@@ -28,13 +29,52 @@ If the `lib/` directories are empty, run `git submodule update --init`.
 
 Each build writes `src/build_version.h` with the short git hash and the local time. That file is not committed. The web footer shows `3.x`, the git hash, and the build time. A `-dirty` suffix means the tree had uncommitted changes when it was compiled.
 
-Upload firmware over Arduino OTA. This does not touch the filesystem:
+On a 4 MB board, upload firmware over Arduino OTA. This does not touch the filesystem. **Do not use this for the 1 MB unit.**
 
 ```
 pio run -e d1_mini -t upload --upload-port <device-ip>
 ```
 
 `upload_flags` in `platformio.ini` pins the OTA callback port. Change it if that port is already in use.
+
+## Deploying to the 1 MB unit
+
+A bad image means opening the installation and reconnecting a serial cable. Follow this exactly, and get the owner's go-ahead before uploading.
+
+**Rules**
+
+- Build with `-e esp8266_1m`. **Never send a `d1_mini` image to this unit.** The updater checks the flash size of a plain image but skips that check for a gzipped one, so a gzipped 4 MB build would be accepted.
+- OTA must be gzipped. Two plain images do not fit in 1 MB, so `pio run -t upload` over OTA does not work here. The compressed file must be under about 400 KB (409,600 bytes); it was 340 KB in December 2026.
+- Never run `uploadfs` against it. That erases `config.json` and the palettes.
+- Do not change the flash layout (`eagle.flash.1m128.ld`), `flash_mode = dout`, the platform version, or remove `ArduinoOTA` from the sketch. Any of these can cost you OTA or the saved files.
+- Keep power on during the upload and for a minute afterwards. The bootloader unpacks the image after the reboot, and losing power then leaves no working firmware.
+- A crash early in `setup()` or `loop()` also means serial recovery. There is no rollback. Try risky changes on a spare board first.
+
+**Steps**
+
+```
+pio run -e esp8266_1m
+BIN=.pio/build/esp8266_1m/firmware.bin
+# Byte 4 of the header must be 20 (1 MB). Stop if it is anything else.
+xxd -s 3 -l 1 -p $BIN
+gzip -9 -c $BIN > $BIN.gz
+wc -c $BIN.gz
+# The unit should answer, with a healthy link, before you start.
+curl http://griswold.local/wifi
+python3 ~/.platformio/packages/framework-arduinoespressif8266/tools/espota.py \
+  -i griswold.local -p 8266 -P 55910 -f $BIN.gz -r
+```
+
+Afterwards, check that the web footer shows the new build time and that your settings are still there. A failed transfer leaves the old firmware running.
+
+**Serial recovery** (also how to set up a new 1 MB board)
+
+With only TX, RX, 3V3 and GND wired there is no auto-reset. Power up with GPIO0 held low before each command, then power up with it released to boot. Use a 3.3V supply that can deliver 500 mA; a USB serial adapter's 3.3V pin may not.
+
+```
+pio run -e esp8266_1m -t upload   --upload-port /dev/cu.usbserial-XXXX
+pio run -e esp8266_1m -t uploadfs --upload-port /dev/cu.usbserial-XXXX   # new or wiped boards only
+```
 
 ## Web interface and settings
 
