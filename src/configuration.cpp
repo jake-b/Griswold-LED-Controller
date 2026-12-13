@@ -133,6 +133,70 @@ void saveConfigurationFile(SettingsStruct& settingsToSave) {
   configFile.close();     
 }
 
+// Rewriting the whole settings struct here would store unsaved brightness,
+// color, and credentials. Patch the two mode fields in the file that is
+// already on disk. A missing file or a parse failure is left untouched.
+static volatile bool modePersistRequested = false;
+static uint8_t modePersistTries = 0;
+
+void scheduleModePersist() {
+  modePersistRequested = true;
+  modePersistTries = 0;
+}
+
+static bool writeModeFields(MODE mode, MODE last) {
+  if (!SPIFFS.exists(CONFIG_FILE_PATH))
+    return true;
+
+  File in = SPIFFS.open(CONFIG_FILE_PATH, "r");
+  if (!in)
+    return false;
+  size_t size = in.size();
+  if (size == 0 || size > 2048) {
+    in.close();
+    return true;
+  }
+  std::unique_ptr<char[]> buf(new char[size + 1]);
+  if (!buf) {
+    in.close();
+    return false;
+  }
+  size_t n = in.readBytes(buf.get(), size);
+  in.close();
+  buf[n] = '\0';
+
+  DynamicJsonBuffer jsonBuffer;
+  JsonObject& json = jsonBuffer.parseObject(buf.get());
+  if (!json.success())
+    return true;
+
+  json["mode"] = (int)mode;
+  json["last_mode"] = (int)last;
+
+  File out = SPIFFS.open(CONFIG_FILE_PATH, "w");
+  if (!out)
+    return false;
+  size_t wrote = json.prettyPrintTo(out);
+  out.close();
+  return wrote > 0;
+}
+
+void persistScheduledMode() {
+  if (!modePersistRequested)
+    return;
+  modePersistRequested = false;
+  MODE mode = settings.mode;
+  MODE last = settings.last_mode;
+  if (writeModeFields(mode, last))
+    return;
+  if (modePersistTries < 3) {
+    modePersistTries++;
+    modePersistRequested = true;
+  } else {
+    Serial.println("failed to persist mode");
+  }
+}
+
 //***** HELPER FUNCTIONS
 void cmpFromJSON(JsonObject* json, const char* key, char* destination, size_t maxLength) {
   Serial.printf("\t cmpFromJSON %s (%d)\n", key, maxLength);

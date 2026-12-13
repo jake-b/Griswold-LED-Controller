@@ -97,5 +97,9 @@ void loadConfigurationDefaults();
 void loadConfigurationFile(SettingsStruct& destination);
 void saveConfigurationFile(SettingsStruct& settingsToSave);
 void printConfiguration(SettingsStruct& settingsToPrint);
+// set_mode() runs on the websocket and MQTT tasks. It only raises a flag.
+// loop() calls this, which rewrites mode and last_mode in /config.json.
+void persistScheduledMode();
+void scheduleModePersist();
 #endif
 

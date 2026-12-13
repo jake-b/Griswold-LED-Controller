@@ -38,7 +38,7 @@ pio run -e d1_mini -t upload --upload-port <device-ip>
 
 ## Web interface and settings
 
-On first boot the device opens a WiFi setup portal. Settings are saved in `/config.json` on SPIFFS and loaded again on boot, including the light mode. A reboot restores that saved mode and drives the relay from it.
+On first boot the device opens a WiFi setup portal. Settings are saved in `/config.json` on SPIFFS and loaded again on boot. Choosing a pattern or Off writes `mode` and `last_mode` only. `mode` is what is running, including Off. `last_mode` is the pattern used the next time the lights turn on. Brightness, color, and the other settings still wait for Save. A reboot restores `mode` and drives the relay from it.
 
 The factory web username and password are `admin` and `admin`. Change them in the configuration. The filesystem editor is at `http://<device>/edit` and uses HTTP digest with those credentials.
 

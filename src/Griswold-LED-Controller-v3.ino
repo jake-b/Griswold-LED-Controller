@@ -622,6 +622,10 @@ void loop() {
   // connected count passes the library max (4 on ESP8266).
   ws.cleanupClients();
   flushConsoleEvents();
+  // SPIFFS from the websocket or MQTT task is unsafe. One mode change,
+  // or several in a row, becomes one write of mode and last_mode here.
+  if (!otaBusy)
+    persistScheduledMode();
 
   // Handle other processes
   ArduinoOTA.handle();

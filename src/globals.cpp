@@ -32,24 +32,28 @@ void init_leds() {
 void set_mode(MODE new_mode) {
   if (new_mode == LAST) new_mode = settings.last_mode;
 
-  if (new_mode == OFF) {
-     // The off mode does a fade to black and then shuts off the power supply.
-     // Hence, this logic is in rendering loop.
-     //digitalWrite(RELAY_PIN, false);
-     //mqttTopicPublish("status", "OFF");
-  } else {
-     digitalWrite(RELAY_PIN, true);
-     mqttTopicPublish("power/status", "ON");
-  }
-  
-  settings.last_mode = settings.mode;
-  settings.mode = new_mode;
+  // last_mode is the pattern to resume. A second Off must not store OFF
+  // there, and it must not rewrite the config file.
+  if (new_mode == OFF && settings.mode == OFF)
+    return;
 
-  /*if (new_mode == OFF && mqtt_client.connected()) {
-    //mqtt_client.publish(mqtt_status_topic,"OFF");
-  } else {
-    //mqtt_client.publish(mqtt_status_topic,"ON");
-  }*/
+  MODE previousMode = settings.mode;
+  MODE previousLast = settings.last_mode;
+  if (new_mode == OFF)
+    settings.last_mode = previousMode;
+  else
+    settings.last_mode = new_mode;
+
+  if (new_mode != OFF) {
+    digitalWrite(RELAY_PIN, true);
+    mqttTopicPublish("power/status", "ON");
+  }
+  // OFF fades to black and drops the relay in the render loop.
+
+  settings.mode = new_mode;
+  if (settings.mode != previousMode || settings.last_mode != previousLast)
+    scheduleModePersist();
+
   printStatusJsonToSocketClient(NULL);
 }
 
