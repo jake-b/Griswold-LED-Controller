@@ -334,6 +334,7 @@
 			<div class="section">
 				<p>Palette Animations</p>
 				<label class="palette_name"></label>
+				<select id="palette_select" class="browser-default"></select>
 				<div class="row">
 					<div class="col s12 m6 l2 btn_grid">
 						<a class="btn waves-effect waves-light btn_palette_setting" name="action" data-mode="next_palette">Next Palette
@@ -626,6 +627,18 @@ $(function(){
 	$('#mc-nav').on('click', '.mc-navlink', onNavLink);
 	$('#mc-nav').on('touchend', '.side-nav .mc-navlink', onNavLink);
 
+	// Option values are file names, to match palette_name in the status reply.
+	// Option positions are the index the firmware takes.
+	$.getJSON("/palettelist", function(names) {
+		$.each(names, function(i, name) {
+			$("<option>").val(name).text(name.replace("/palettes/", "").replace(".bin", "")).appendTo("#palette_select");
+		});
+		$("#palette_select").val($(".palette_name").text());
+	});
+	$('#palette_select').on('change', function() {
+		wsSendCommand('{=' + this.selectedIndex);
+	});
+
 	$('#get_status').on('click', function() {
 		wsSendCommand('$');
 	});
@@ -781,6 +794,7 @@ $(function(){
 				//$("#jscolor_picker")[0].jscolor.fromRGB(obj.color[0],obj.color[1],obj.color[2]);
 				colorPicker.color.rgb = { r: obj.color[0], g: obj.color[1], b: obj.color[2] }
 				$(".palette_name").text(obj.palette_name);
+				$("#palette_select").val(obj.palette_name);
 				$("#switch_glitter_wipe")[0].checked = obj.glitter_wipe_on;
 				if (obj.version || obj.git || obj.built) {
 					var versionParts = [];

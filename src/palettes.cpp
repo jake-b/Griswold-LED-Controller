@@ -26,6 +26,7 @@
 #include <algorithm>
 #include <vector>
 #include "globals.h"
+#include "palettes.h"
 //int paletteCount = 0;
 
 int getPaletteCount() {
@@ -36,8 +37,6 @@ int getPaletteCount() {
   }
   return palette_count;
 }
-
-String getPaletteNameWithIndex(int index);
 
 bool openPaletteFileWithIndex(int index, File* file) {
   String name = getPaletteNameWithIndex(index);
@@ -82,12 +81,17 @@ bool loadPaletteFromFile(int index, CRGBPalette16* palette) {
 // changes as files are rewritten. Sort so an index keeps meaning one file.
 // ponytail: adding or removing a palette still shifts indices; save the name
 // in config.json if that starts to matter.
-String getPaletteNameWithIndex(int index) {
+std::vector<String> getPaletteNames() {
   std::vector<String> names;
   Dir dir = SPIFFS.openDir("/palettes");
   while (dir.next()) names.push_back(dir.fileName());
-  if (index < 0 || index >= (int)names.size()) return "[unknown]";
   std::sort(names.begin(), names.end());
+  return names;
+}
+
+String getPaletteNameWithIndex(int index) {
+  std::vector<String> names = getPaletteNames();
+  if (index < 0 || index >= (int)names.size()) return "[unknown]";
   return names[index];
 }
 

@@ -23,6 +23,7 @@
 //        https://github.com/toblum/McLighting
 
 #include <FS.h>
+#include <vector>
 
 //extern int paletteCount;
 
@@ -30,3 +31,4 @@ int getPaletteCount();
 bool openPaletteFileWithIndex(int index, File* file);
 bool loadPaletteFromFile(int index, CRGBPalette16* palette);
 String getPaletteNameWithIndex(int index);
+std::vector<String> getPaletteNames();

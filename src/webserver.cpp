@@ -9,6 +9,7 @@
 #include <DNSServer.h>
 #include <ArduinoJson.h>          //https://github.com/bblanchon/ArduinoJson
 #include "mqtt.h"
+#include "palettes.h"
 #include "build_version.h"
 #include <ESP8266mDNS.h>
 #include <SPIFFSEditor.h>
@@ -82,6 +83,17 @@ void init_httpd() {
 
   server.on("/heap", HTTP_GET, [](AsyncWebServerRequest * request) {
     request->send(200, "text/plain", String(ESP.getFreeHeap()));
+  });
+
+  // Sorted, so a position here is the index the "{=N" command takes. Not
+  // "/palettes": that route would also swallow the files under it.
+  server.on("/palettelist", HTTP_GET, [](AsyncWebServerRequest * request) {
+    DynamicJsonBuffer jsonBuffer;
+    JsonArray& list = jsonBuffer.createArray();
+    for (const String& name : getPaletteNames()) list.add(name);
+    String out;
+    list.printTo(out);
+    request->send(200, "application/json", out);
   });
 
   server.on("/wifi", HTTP_GET, [](AsyncWebServerRequest * request) {
@@ -490,6 +502,8 @@ void handleWebSocketCommand(char* payload, size_t length, AsyncWebSocketClient* 
         DIRECTION dir = togglePaletteAnimationDirection();
         Console.printf("Change direction to: %d\n", dir);
       }
+    } else if (length > 2 && payload[1] == '=' && isdigit(payload[2])) {
+      setPaletteIndex(strtol((const char *) &payload[2], NULL, 10));
     }
     printStatusJsonToSocketClient(client);  
   }
