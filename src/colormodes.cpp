@@ -533,18 +533,22 @@ void ChangePalettePeriodically(bool forceNow) {
 }
 
 void setPaletteIndex(uint index) {
-  // Bounds check
-  int lastPalette = getPaletteCount()-1;
-  if (index > lastPalette) index = lastPalette;
+  int lastPalette = getPaletteCount() - 1;
+  if (lastPalette < 0) {
+    return;
+  }
+  if (index > (unsigned)lastPalette) {
+    index = lastPalette;
+  }
 
-  if (index )
-
-  // Set the palette.
+  // palette_anims copies currentPaletteIndex from targetPaletteIndex whenever
+  // they differ, and the web UI name comes from currentPaletteIndex. Leaving
+  // targetPaletteIndex at 0 made every boot report the first palette file.
   currentPaletteIndex = index;
+  targetPaletteIndex = index;
   settings.palette_ndx = index;
   loadPaletteFromFile(settings.palette_ndx, &targetPalette);
 
-  // Do a glitter wipe if needed
   if (settings.glitter_wipe_on) {
     wipeInProgress = true;
   }
@@ -567,7 +571,7 @@ void nextPalette() {
 
 void prevPalette() {
   int prevPalette = settings.palette_ndx - 1;
-  if (nextPalette < 0) {
+  if (prevPalette < 0) {
     prevPalette = getPaletteCount() - 1;
   }
   setPaletteIndex(prevPalette);
