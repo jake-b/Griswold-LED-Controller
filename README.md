@@ -104,12 +104,12 @@ The saved palette is a number: its position among the filenames in sorted order.
 
 ## Libraries
 
-`lib/` contains pinned git submodules:
+`lib/` contains pinned git submodules, except `ESPAsyncWebServer`, which is copied into this repo:
 
 - [FastLED](https://github.com/FastLED/FastLED) 3.4.0
 - [ArduinoJson](https://github.com/bblanchon/ArduinoJson) 5
 - [ESPAsyncTCP](https://github.com/me-no-dev/ESPAsyncTCP)
-- [ESPAsyncWebServer](https://github.com/arjenhiemstra/ESPAsyncWebServer)
+- [ESPAsyncWebServer](https://github.com/arjenhiemstra/ESPAsyncWebServer), from upstream `43381ab` plus a local fix that bounds the websocket control queue
 - [ESPAsyncWiFiManager](https://github.com/alanswx/ESPAsyncWiFiManager)
 - [AsyncMqttClient](https://github.com/marvinroger/async-mqtt-client)
 

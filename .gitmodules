@@ -7,9 +7,6 @@
 [submodule "lib/ESPAsyncTCP"]
 	path = lib/ESPAsyncTCP
 	url = https://github.com/me-no-dev/ESPAsyncTCP.git
-[submodule "lib/ESPAsyncWebServer"]
-	path = lib/ESPAsyncWebServer
-	url = https://github.com/arjenhiemstra/ESPAsyncWebServer.git
 [submodule "lib/ESPAsyncWiFiManager"]
 	path = lib/ESPAsyncWiFiManager
 	url = https://github.com/alanswx/ESPAsyncWiFiManager.git
