@@ -23,6 +23,8 @@
 //        https://github.com/toblum/McLighting
 
 #include <FS.h>
+#include <algorithm>
+#include <vector>
 #include "globals.h"
 //int paletteCount = 0;
 
@@ -35,21 +37,15 @@ int getPaletteCount() {
   return palette_count;
 }
 
-bool openPaletteFileWithIndex(int index, File* file) {
-  Dir dir = SPIFFS.openDir("/palettes");
+String getPaletteNameWithIndex(int index);
 
-  int palette_count = 0;
-  while (dir.next()) {
-    if (palette_count == index) break;
-    palette_count++;
-  }
-  
-  if (palette_count != index) {
+bool openPaletteFileWithIndex(int index, File* file) {
+  String name = getPaletteNameWithIndex(index);
+  *file = SPIFFS.open(name, "r");
+  if (!*file) {
     Console.println("Error, unable to open palette");
     return false;
   }
-
-  *file = dir.openFile("r");
   return true; //success
 }
 
@@ -82,15 +78,17 @@ bool loadPaletteFromFile(int index, CRGBPalette16* palette) {
 }
 
 
+// The saved setting is an index, and SPIFFS lists files in flash order, which
+// changes as files are rewritten. Sort so an index keeps meaning one file.
+// ponytail: adding or removing a palette still shifts indices; save the name
+// in config.json if that starts to matter.
 String getPaletteNameWithIndex(int index) {
+  std::vector<String> names;
   Dir dir = SPIFFS.openDir("/palettes");
-
-  int ndx = 0;
-  while (dir.next()) {
-    if (ndx == index) return dir.fileName();
-    ndx++;
-  }
-  return "[unknown]";
+  while (dir.next()) names.push_back(dir.fileName());
+  if (index < 0 || index >= (int)names.size()) return "[unknown]";
+  std::sort(names.begin(), names.end());
+  return names[index];
 }
 
 //void sendPalletList(ESP8266WebServer* server) {

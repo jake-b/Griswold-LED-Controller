@@ -60,6 +60,8 @@ python3 palette_convert/palette_convert.py palettes/christmas-candy.c3g
 
 That writes `palettes/christmas-candy.bin`. Copy the binaries you want into `data/palettes/` and upload those files.
 
+The saved palette is a number: its position among the filenames in sorted order. Adding or removing a palette file can shift it, so choose the palette again and press Save.
+
 ## Libraries
 
 `lib/` contains pinned git submodules:
